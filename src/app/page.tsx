@@ -4,39 +4,32 @@ import {
   AlertTriangle,
   Archive,
   BadgeCheck,
-  BarChart3,
   BookOpenCheck,
   Bot,
-  BriefcaseBusiness,
-  Building2,
   Check,
   CheckCircle2,
   ChevronDown,
-  CircleDollarSign,
   ClipboardCheck,
   Clock3,
   FileInput,
-  Files,
   FolderKanban,
   Gauge,
-  LayoutDashboard,
   MessageSquareText,
   MoreHorizontal,
   PenLine,
   Search,
   Send,
-  Settings,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   SquareCheckBig,
   TableProperties,
-  UsersRound,
   X,
 } from "lucide-react";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { ComplianceSummaryPanel } from "./ComplianceSummaryPanel";
+import { Sidebar } from "./Sidebar";
 import {
   agencyReportingStyles,
   complianceFindings,
@@ -52,17 +45,6 @@ import { canApproveRequirements, canEditWorkflow, canReadFullStrategy, canViewSe
 import { calculateReadiness } from "./readiness";
 import { initialActivityEvents, initialCurrentUser, initialFinalPackageItems, initialRequirements, mockRfp, mockUsers, userById } from "./mockData";
 import type { ActivityEvent, EvidenceStatus, FilterKey, FinalPackageItem, GoNoGoFactor, LifecycleStage, ReadinessScore, Requirement, ReviewStatus, RiskLevel, ScoutTab, User } from "./types";
-
-const navItems = [
-  { label: "Pipeline", icon: LayoutDashboard, count: 12, active: true },
-  { label: "RFP Inbox", icon: FileInput, count: 7 },
-  { label: "Proposals", icon: Files, count: 18 },
-  { label: "Staff", icon: UsersRound, count: 44 },
-  { label: "Projects", icon: BriefcaseBusiness, count: 128 },
-  { label: "Rates", icon: CircleDollarSign, count: "Locked" },
-  { label: "Agency Intel", icon: Building2, count: 31 },
-  { label: "Marketing", icon: BarChart3, count: 9 },
-];
 
 const scoutTabs: ScoutTab[] = ["Evidence", "Risk", "Recommendation", "Draft Insert", "Task"];
 const filters: FilterKey[] = ["All", "Strong", "Partial", "Missing", "High Risk", "Unassigned"];
@@ -308,7 +290,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#F6F8FB] text-[#0B1F3A]">
-      <div className="grid min-h-screen lg:grid-cols-[280px_1fr]">
+      <div className="grid min-h-screen lg:grid-cols-[auto_minmax(0,1fr)]">
         <Sidebar currentUser={currentUser} />
 
         <section className="min-w-0 overflow-x-hidden">
@@ -417,89 +399,27 @@ export default function Home() {
               </aside>
             </section>
 
-            <section className="grid gap-5 2xl:grid-cols-[1fr_0.78fr_0.78fr]">
+            <section className="grid gap-5 2xl:grid-cols-[1fr_0.9fr]">
               <OpenQuestionsPanel requirements={visibleRequirements} />
               <ActivityFeed events={activityEvents} requirements={visibleRequirements} users={mockUsers} />
-              <div className="rounded-md border border-[#D8DEE8] bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-bold">Client Visual Direction</h2>
-                  <span className="rounded-md bg-[#edf7f1] px-2 py-1 text-xs font-bold text-[#2E7D4F]">
-                    Attached
-                  </span>
-                </div>
-                <div className="mt-4 overflow-hidden rounded-md border border-[#D8DEE8] bg-[#EEF2F7]">
-                  <Image
-                    alt="DACK proposal command center mockup"
-                    className="h-auto w-full"
-                    height={941}
-                    src="/dack-command-center-reference.png"
-                    width={1672}
-                  />
-                </div>
-              </div>
             </section>
+
+            <details className="rounded-md border border-[#D8DEE8] bg-white px-4 py-3 text-sm text-[#334155] shadow-sm">
+              <summary className="cursor-pointer font-bold text-[#0B1F3A]">Reference attachment</summary>
+              <div className="mt-4 overflow-hidden rounded-md border border-[#D8DEE8] bg-[#EEF2F7]">
+                <Image
+                  alt="DACK proposal command center mockup"
+                  className="h-auto w-full"
+                  height={941}
+                  src="/dack-command-center-reference.png"
+                  width={1672}
+                />
+              </div>
+            </details>
           </div>
         </section>
       </div>
     </main>
-  );
-}
-
-function Sidebar({ currentUser }: { currentUser: User }) {
-  return (
-    <aside className="flex flex-col bg-[#0B1F3A] text-white lg:min-h-full">
-      <div className="border-b border-white/10 px-6 py-6">
-        <div className="text-3xl font-black tracking-normal">D | A | C | K</div>
-        <div className="mt-1 text-sm text-[#EAF2FF]">Consulting Solutions</div>
-        <div className="mt-4 text-xs font-semibold uppercase tracking-normal text-white/55">Proposal Command Center</div>
-      </div>
-
-      <nav className="flex gap-2 overflow-x-auto px-3 py-3 lg:block lg:flex-1 lg:space-y-1 lg:overflow-visible lg:py-4">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.label}
-              className={`group flex h-12 w-40 shrink-0 items-center gap-3 rounded-md px-3 text-left text-sm font-semibold transition lg:w-full ${
-                item.active
-                  ? "bg-[#123E63] text-white shadow-sm"
-                  : "text-[#EAF2FF]/85 hover:bg-white/10 hover:text-white"
-              }`}
-              type="button"
-            >
-              <Icon className="h-5 w-5 shrink-0" />
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              <span className={`rounded px-2 py-0.5 text-xs ${item.active ? "bg-white/15" : "bg-white/10"}`}>
-                {item.count}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="hidden border-t border-white/10 p-4 lg:block">
-        <div className="flex items-center gap-3 rounded-md bg-white/8 p-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm font-bold text-[#0B1F3A]">
-            {currentUser.initials}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold">{currentUser.name}</div>
-            <div className="text-xs text-[#EAF2FF]">{currentUser.role} · {currentUser.permissionLevel}</div>
-          </div>
-          <ChevronDown className="h-4 w-4 text-[#EAF2FF]" />
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button className="flex h-10 items-center justify-center gap-2 rounded-md bg-white/8 text-xs font-semibold text-[#EAF2FF]" type="button">
-            <Settings className="h-4 w-4" />
-            Settings
-          </button>
-          <button className="flex h-10 items-center justify-center gap-2 rounded-md bg-white/8 text-xs font-semibold text-[#EAF2FF]" type="button">
-            <ShieldCheck className="h-4 w-4" />
-            Access
-          </button>
-        </div>
-      </div>
-    </aside>
   );
 }
 
