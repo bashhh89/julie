@@ -10,12 +10,11 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardCheck,
-  Clock3,
   FileInput,
   FolderKanban,
   Gauge,
+  LayoutDashboard,
   MessageSquareText,
-  MoreHorizontal,
   PenLine,
   Search,
   Send,
@@ -27,8 +26,11 @@ import {
   X,
 } from "lucide-react";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ComplianceSummaryPanel } from "./ComplianceSummaryPanel";
+import { RfpCockpit } from "./RfpCockpit";
+import { buildRfpCockpitContext } from "./rfpCockpitAdapter";
+import type { RfpCockpitNavigationTarget } from "./rfpCockpitTypes";
 import { Sidebar } from "./Sidebar";
 import {
   agencyReportingStyles,
@@ -288,33 +290,46 @@ export default function Home() {
     });
   }
 
+  const cockpitContext = useMemo(
+    () =>
+      buildRfpCockpitContext({
+        currentUser,
+        requirements,
+        finalPackageItems,
+        activityEvents,
+      }),
+    [activityEvents, currentUser, finalPackageItems, requirements],
+  );
+
+  const detailsRef = useRef<HTMLDetailsElement | null>(null);
+
+  const handleCockpitNavigate = useCallback((target: RfpCockpitNavigationTarget) => {
+    const detail = detailsRef.current;
+    if (detail) {
+      detail.open = true;
+    }
+    const elementId = navigationTargetToElementId(target);
+    if (elementId) {
+      window.requestAnimationFrame(() => {
+        document.getElementById(elementId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, []);
+
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#F6F8FB] text-[#0B1F3A]">
       <div className="grid min-h-screen lg:grid-cols-[auto_minmax(0,1fr)]">
         <Sidebar currentUser={currentUser} />
 
         <section className="min-w-0 overflow-x-hidden">
-          <header className="border-b border-[#D8DEE8] bg-white px-4 py-4 sm:px-6 xl:px-8">
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-              <div className="min-w-0">
-                <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-[#64748B]">
-                  <span>RFP Pipeline</span>
-                  <span>/</span>
-                  <span className="font-semibold text-[#123E63]">RFP Control Room</span>
-                </div>
-                <h1 className="max-w-full text-balance break-words text-2xl font-bold tracking-normal text-[#0B1F3A] lg:text-3xl">
-                  {mockRfp.title}
-                </h1>
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-[#64748B]">
-                  <span>{mockRfp.agency}</span>
-                  <span className="h-1 w-1 rounded-full bg-slate-300" />
-                  <span>{mockRfp.rfpNumber}</span>
-                  <span className="h-1 w-1 rounded-full bg-slate-300" />
-                  <span>Received {mockRfp.receivedDate}</span>
-                </div>
+          <header className="border-b border-[#E2E7EF] bg-white px-4 py-4 sm:px-6 xl:px-8">
+            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#7889A0]">
+                <span>RFP Pipeline</span>
+                <span className="text-[#C5CFDD]">/</span>
+                <span className="text-[#0B1F3A]">RFP Cockpit</span>
               </div>
-
-              <div className="flex max-w-full flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <CurrentUserSwitcher
                   currentUser={currentUser}
                   onChange={(userId) => {
@@ -324,96 +339,110 @@ export default function Home() {
                   }}
                   users={mockUsers}
                 />
-                <MetricBadge label="Proposal Readiness" value={`${readiness.score}%`} tone="blue" />
-                <MetricBadge label="High Risk Open" value={`${readiness.unresolvedHighRisk}/${readiness.highRiskTotal}`} tone="rose" />
-                <span className="flex h-10 items-center gap-2 rounded-md border border-[#D8DEE8] bg-white px-3 text-sm font-semibold text-[#334155]">
-                  <Clock3 className="h-4 w-4" />
-                  Due {mockRfp.dueDate}
-                </span>
-                <button className="flex h-10 items-center gap-2 rounded-md border border-[#D8DEE8] bg-white px-3 text-sm font-semibold text-[#334155] shadow-sm" type="button">
-                  <MoreHorizontal className="h-4 w-4" />
-                  More
-                </button>
-                <button className="flex h-10 items-center gap-2 rounded-md bg-[#123E63] px-4 text-sm font-semibold text-white shadow-sm" type="button">
-                  Actions
-                  <ChevronDown className="h-4 w-4" />
-                </button>
               </div>
             </div>
           </header>
 
-          <div className="space-y-5 px-4 py-5 sm:px-6 xl:px-8">
-            <LifecycleStepper stages={stages} />
+          <div className="space-y-6 px-4 py-6 sm:px-6 xl:px-8">
+            <RfpCockpit context={cockpitContext} onNavigate={handleCockpitNavigate} />
 
-            <section className="grid gap-5 xl:grid-cols-[1.05fr_1.5fr_0.95fr]">
-              <ComplianceMatrix
-                filter={filter}
-                filters={filters}
-                query={query}
-                requirements={filteredRequirements}
-                selectedId={selectedRequirement.id}
-                setFilter={setFilter}
-                setQuery={setQuery}
-                setSelectedId={setSelectedId}
-                total={requirements.length}
-              />
+            <details
+              className="group rounded-2xl border border-[#E2E7EF] bg-white shadow-[0_1px_0_rgba(15,23,42,0.04)]"
+              ref={detailsRef}
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-7 py-5 lg:px-9">
+                <span className="flex items-center gap-3">
+                  <LayoutDashboard className="h-4 w-4 text-[#0B1F3A]" />
+                  <span className="flex flex-col">
+                    <span className="text-[15px] font-semibold tracking-tight text-[#0B1F3A]">
+                      Detailed Control Room
+                    </span>
+                    <span className="text-xs text-[#7889A0]">
+                      Full compliance matrix, review workspace, Scout panel, and audit trail
+                    </span>
+                  </span>
+                </span>
+                <ChevronDown className="h-4 w-4 text-[#7889A0] transition group-open:rotate-180" />
+              </summary>
 
-              <div className="space-y-5">
-                <ReviewWorkspace
-                  insertIntoProposalPlan={insertIntoProposalPlan}
-                  currentUser={currentUser}
-                  assignSelectedToCurrentUser={assignSelectedToCurrentUser}
-                  recordDecision={recordDecision}
-                  recordEditNote={recordEditNote}
-                  requirement={selectedRequirement}
-                  resolveOpenQuestion={resolveOpenQuestion}
-                />
-                <div className="grid gap-5 xl:grid-cols-[1fr_0.82fr]">
-                  <ReadinessPanel readiness={readiness} />
-                  <FinalPackagePanel currentUser={currentUser} finalPackageItems={finalPackageItemsForUser} />
-                </div>
-                <ComplianceSummaryPanel
-                  agencyStyle={agencyReportingStyles[0]}
-                  citations={complianceSourceCitations}
-                  findings={complianceFindings}
-                  metrics={complianceMetrics}
-                  needsConfirmationItems={needsConfirmationItems}
-                  portfolioReferences={projectPortfolioReferences}
-                  report={currentComplianceReport}
-                  reportExports={reportExports}
-                  reviewerApprovals={reviewerApprovals}
-                />
-              </div>
+              <div className="space-y-5 border-t border-[#EDF1F6] px-4 py-5 sm:px-6 xl:px-8">
+                <LifecycleStepper stages={stages} />
 
-              <aside className="space-y-5">
-                <AiConfidencePanel stats={analysisStats} />
-                <ScoutPanel
-                  activeTab={activeScoutTab}
-                  addRequirementTask={addRequirementTask}
-                  currentUser={currentUser}
-                  insertIntoProposalPlan={insertIntoProposalPlan}
-                  requirement={selectedRequirement}
-                  setActiveTab={setActiveScoutTab}
-                />
-                <GoNoGoPanel currentUser={currentUser} unresolvedHighRisk={readiness.unresolvedHighRisk} />
-              </aside>
-            </section>
+                <section className="grid gap-5 xl:grid-cols-[1.05fr_1.5fr_0.95fr]">
+                  <div id="legacy-requirements">
+                    <ComplianceMatrix
+                      filter={filter}
+                      filters={filters}
+                      query={query}
+                      requirements={filteredRequirements}
+                      selectedId={selectedRequirement.id}
+                      setFilter={setFilter}
+                      setQuery={setQuery}
+                      setSelectedId={setSelectedId}
+                      total={requirements.length}
+                    />
+                  </div>
 
-            <section className="grid gap-5 2xl:grid-cols-[1fr_0.9fr]">
-              <OpenQuestionsPanel requirements={visibleRequirements} />
-              <ActivityFeed events={activityEvents} requirements={visibleRequirements} users={mockUsers} />
-            </section>
+                  <div className="space-y-5">
+                    <ReviewWorkspace
+                      insertIntoProposalPlan={insertIntoProposalPlan}
+                      currentUser={currentUser}
+                      assignSelectedToCurrentUser={assignSelectedToCurrentUser}
+                      recordDecision={recordDecision}
+                      recordEditNote={recordEditNote}
+                      requirement={selectedRequirement}
+                      resolveOpenQuestion={resolveOpenQuestion}
+                    />
+                    <div className="grid gap-5 xl:grid-cols-[1fr_0.82fr]" id="legacy-final-package">
+                      <ReadinessPanel readiness={readiness} />
+                      <FinalPackagePanel currentUser={currentUser} finalPackageItems={finalPackageItemsForUser} />
+                    </div>
+                    <div id="legacy-compliance">
+                      <ComplianceSummaryPanel
+                        agencyStyle={agencyReportingStyles[0]}
+                        citations={complianceSourceCitations}
+                        findings={complianceFindings}
+                        metrics={complianceMetrics}
+                        needsConfirmationItems={needsConfirmationItems}
+                        portfolioReferences={projectPortfolioReferences}
+                        report={currentComplianceReport}
+                        reportExports={reportExports}
+                        reviewerApprovals={reviewerApprovals}
+                      />
+                    </div>
+                  </div>
 
-            <details className="rounded-md border border-[#D8DEE8] bg-white px-4 py-3 text-sm text-[#334155] shadow-sm">
-              <summary className="cursor-pointer font-bold text-[#0B1F3A]">Reference attachment</summary>
-              <div className="mt-4 overflow-hidden rounded-md border border-[#D8DEE8] bg-[#EEF2F7]">
-                <Image
-                  alt="DACK proposal command center mockup"
-                  className="h-auto w-full"
-                  height={941}
-                  src="/dack-command-center-reference.png"
-                  width={1672}
-                />
+                  <aside className="space-y-5">
+                    <AiConfidencePanel stats={analysisStats} />
+                    <ScoutPanel
+                      activeTab={activeScoutTab}
+                      addRequirementTask={addRequirementTask}
+                      currentUser={currentUser}
+                      insertIntoProposalPlan={insertIntoProposalPlan}
+                      requirement={selectedRequirement}
+                      setActiveTab={setActiveScoutTab}
+                    />
+                    <GoNoGoPanel currentUser={currentUser} unresolvedHighRisk={readiness.unresolvedHighRisk} />
+                  </aside>
+                </section>
+
+                <section className="grid gap-5 2xl:grid-cols-[1fr_0.9fr]" id="legacy-activity">
+                  <OpenQuestionsPanel requirements={visibleRequirements} />
+                  <ActivityFeed events={activityEvents} requirements={visibleRequirements} users={mockUsers} />
+                </section>
+
+                <details className="rounded-md border border-[#D8DEE8] bg-white px-4 py-3 text-sm text-[#334155] shadow-sm">
+                  <summary className="cursor-pointer font-bold text-[#0B1F3A]">Reference attachment</summary>
+                  <div className="mt-4 overflow-hidden rounded-md border border-[#D8DEE8] bg-[#EEF2F7]">
+                    <Image
+                      alt="DACK proposal command center mockup"
+                      className="h-auto w-full"
+                      height={941}
+                      src="/dack-command-center-reference.png"
+                      width={1672}
+                    />
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -423,17 +452,23 @@ export default function Home() {
   );
 }
 
-function MetricBadge({ label, value, tone }: { label: string; value: string; tone: "blue" | "rose" }) {
-  const classes =
-    tone === "blue"
-      ? "border-[#D8DEE8] bg-[#EAF2FF] text-[#123E63]"
-      : "border-[#efb4ad] bg-[#fff1ef] text-[#B42318]";
-
-  return (
-    <span className={`rounded-md border px-3 py-2 text-sm font-semibold ${classes}`}>
-      {label}: <b>{value}</b>
-    </span>
-  );
+function navigationTargetToElementId(target: RfpCockpitNavigationTarget): string | null {
+  switch (target) {
+    case "requirements":
+    case "compliance-matrix":
+      return "legacy-requirements";
+    case "final-package":
+    case "proposal-plan":
+    case "documents":
+    case "tasks":
+      return "legacy-final-package";
+    case "compliance-reports":
+      return "legacy-compliance";
+    case "activity":
+      return "legacy-activity";
+    default:
+      return null;
+  }
 }
 
 function CurrentUserSwitcher({
